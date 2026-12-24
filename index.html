@@ -112,7 +112,7 @@ function load(){try{return Math.min(4,+localStorage.getItem('rebus-gf')||0)}catc
 
 /* ---------- suoni ---------- */
 var AC=null,mute=false,eng=null;
-function audio(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+function audio(){if(AC){if(AC.state!=='running')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
 function beep(f,d,type,g,when){if(!AC||mute)return;var o=AC.createOscillator(),a=AC.createGain(),t=AC.currentTime+(when||0);o.type=type||'square';o.frequency.value=f;a.gain.setValueAtTime(g||.05,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a);a.connect(AC.destination);o.start(t);o.stop(t+d)}
 function jingle(n){n.forEach(function(f,i){beep(f,.22,'square',.045,i*.11)})}
 function engine(on){if(!AC)return;if(on&&!eng){var o=AC.createOscillator(),q=AC.createOscillator(),l=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';q.type='square';l.type='lowpass';l.frequency.value=900;g.gain.value=0;o.connect(l);q.connect(l);l.connect(g);g.connect(AC.destination);o.start();q.start();eng={o:o,q:q,l:l,g:g}}
@@ -288,7 +288,7 @@ function race(){seqTok++;engine(true);D={v:40,p:0,gas:false,x:0,t:0,name:'',name
  var d='M'+TRACK.map(function(p){return p.join(' ')}).join('L')+'Z';
  ui('<p id="goal">UN GIRO DI PISTA</p><div id="race"><svg id="map" viewBox="-6 -6 74 112" aria-label="Il circuito"><path d="'+d+'" fill="none" stroke="#000" stroke-width="9" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="#fff6e6" stroke-width="4" stroke-linejoin="round"/><circle id="dot" r="6" fill="#e0151b" stroke="#ffd21f" stroke-width="2.5"/></svg><div style="flex:1;max-width:210px"><p id="kmh">0 <small>KM/H</small></p><button id="gas" style="width:100%">GAS</button></div></div><p id="say">Tieni premuto GAS e goditi il giro.</p>');
  var g=$('gas');function on(e){e.preventDefault();D.gas=true;g.classList.add('p');try{g.setPointerCapture(e.pointerId)}catch(x){}}function of(){D.gas=false;g.classList.remove('p')}
- g.addEventListener('pointerdown',on);g.addEventListener('pointerup',of);g.addEventListener('pointercancel',of);g.addEventListener('lostpointercapture',of);g.oncontextmenu=function(e){e.preventDefault()};
+ g.addEventListener('pointerdown',on);g.addEventListener('pointerup',of);g.addEventListener('pointercancel',of);g.addEventListener('lostpointercapture',of);g.oncontextmenu=function(e){e.preventDefault()};g.addEventListener('touchstart',function(e){e.preventDefault()},{passive:false}); /* iPhone: niente lente o menu tenendo premuto */
  g.onkeydown=function(e){if(e.key===' '||e.key==='Enter')D.gas=true};g.onkeyup=function(){D.gas=false}}
 function drive(dt){var tg=D.gas?328:90;D.v+=(tg-D.v)*dt*(D.gas?.75:1.1);D.t+=dt;D.p+=D.v/330*dt/21;D.x+=D.v*2.6*dt;
  var up=D.p>CURVE[1].f-.005&&D.p<CURVE[3].f-.02?.27:D.p>.45&&D.p<.62?-.09:0;D.slope+=(up-D.slope)*dt*2.4;D.rain=clamp(D.rain+(D.p>CURVE[6].f&&D.p<CURVE[8].f?dt:-dt),0,1);D.nameT-=dt;
